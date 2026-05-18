@@ -42,9 +42,42 @@ app.post('/insert', async (c) => {
     }
 })
 
+// GET: Obtener todos los todos
+app.get('/todos', (c) => {
+    try {
+        const todos = db.query('SELECT * FROM todos ORDER BY id DESC').all()
+        return c.json(todos)
+    } catch (err) {
+        return c.json({ error: err.message }, 500)
+    }
+})
+
+// POST: Crear un nuevo todo
+app.post('/todos', async (c) => {
+    try {
+        const { todo } = await c.req.json()
+        
+        if (!todo || todo.trim() === '') {
+            return c.json({ error: 'El campo "todo" es requerido' }, 400)
+        }
+        
+        const stmt = db.prepare('INSERT INTO todos (todo) VALUES (?)')
+        const result = stmt.run(todo)
+        
+        return c.json({ 
+            id: Number(result.lastInsertRowid), 
+            todo: todo,
+            message: 'Todo creado exitosamente' 
+        }, 201)
+    } catch (err) {
+        return c.json({ error: err.message }, 500)
+    }
+})
+
 export { app, db }
 
 export default {
     port: process.env.PORT || 3000,
+    hostname: '0.0.0.0',
     fetch: app.fetch,
 }
